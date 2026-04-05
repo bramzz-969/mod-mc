@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Architect's Ledger</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{
+    background: radial-gradient(circle at top,#1a1a1a,#050505);
+    color:white;
+}
+
+/* HEADER */
+.header{
+    padding:20px;
+    backdrop-filter:blur(15px);
+    background:rgba(255,255,255,0.05);
+}
+
+.search-box{
+    margin-top:10px;
+    display:flex;
+    gap:10px;
+}
+
+.search-box input{
+    flex:1;
+    padding:12px;
+    border-radius:12px;
+    border:none;
+    background:rgba(255,255,255,0.08);
+    color:white;
+}
+
+.search-box button{
+    background:linear-gradient(45deg,red,orange);
+    border:none;
+    padding:12px;
+    border-radius:12px;
+    cursor:pointer;
+    transition:.3s;
+}
+.search-box button:active{transform:scale(.9);}
+
+/* FILTER */
+.filters{
+    display:flex;
+    gap:10px;
+    overflow-x:auto;
+    padding:15px;
+}
+.filter{
+    padding:8px 16px;
+    border-radius:20px;
+    background:rgba(255,255,255,0.08);
+    cursor:pointer;
+    transition:.3s;
+}
+.filter.active{
+    background:linear-gradient(45deg,red,orange);
+    transform:scale(1.1);
+}
+.filter:active{transform:scale(.9);}
+
+/* SECTION */
+.section{padding:15px;}
+.grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:15px;
+}
+
+/* CARD */
+.card{
+    border-radius:18px;
+    overflow:hidden;
+    background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(20px);
+    transform:translateY(30px);
+    opacity:0;
+    animation:fadeUp .6s forwards;
+    transition:.3s;
+}
+.card:hover{
+    transform:scale(1.05) rotate(1deg);
+    box-shadow:0 10px 30px rgba(255,0,0,.4);
+}
+.card img{width:100%;height:120px;object-fit:cover;}
+.card-content{padding:10px;}
+.btn{
+    margin-top:8px;
+    display:block;
+    text-align:center;
+    padding:6px;
+    border-radius:8px;
+    background:linear-gradient(45deg,red,orange);
+    color:white;
+    text-decoration:none;
+}
+
+/* FLOAT */
+.float{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    width:55px;height:55px;
+    background:linear-gradient(45deg,red,orange);
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    animation:pulse 2s infinite;
+}
+
+/* CREDIT */
+.credit{
+    text-align:center;
+    padding:20px;
+    color:#888;
+}
+
+/* ANIM */
+@keyframes fadeUp{
+    to{opacity:1;transform:translateY(0);}
+}
+@keyframes pulse{
+    0%{box-shadow:0 0 10px red;}
+    50%{box-shadow:0 0 30px red;}
+    100%{box-shadow:0 0 10px red;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h2>Architect's Ledger</h2>
+    <div class="search-box">
+        <input id="search" placeholder="Search mods...">
+        <button onclick="searchMod()">🔍</button>
+    </div>
+</div>
+
+<div class="filters">
+    <div class="filter active" onclick="setFilter('all',this)">All</div>
+    <div class="filter" onclick="setFilter('shader',this)">Shaders</div>
+    <div class="filter" onclick="setFilter('texture',this)">Texture</div>
+    <div class="filter" onclick="setFilter('mod',this)">Mods</div>
+    <div class="filter" onclick="setFilter('map',this)">Maps</div>
+</div>
+
+<div class="section" id="topSection">
+    <h3>🔥 Top Rated</h3>
+    <div class="grid" id="topMods"></div>
+</div>
+
+<div class="section">
+    <h3>🔍 Results</h3>
+    <div class="grid" id="result"></div>
+</div>
+
+<div class="float">💬</div>
+
+<div class="credit">© 2026 Bramz</div>
+
+<script>
+let currentFilter = "all";
+
+/* FILTER */
+function setFilter(filter,el){
+    currentFilter = filter;
+
+    document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));
+    el.classList.add('active');
+
+    searchMod();
+}
+
+/* CARD */
+function card(mod,i){
+    return `
+    <div class="card" style="animation-delay:${i*0.1}s">
+        <img src="${mod.image}">
+        <div class="card-content">
+            <h4>${mod.title}</h4>
+            ⭐ ${mod.rating}
+            <a href="${mod.link}" target="_blank" class="btn">View</a>
+        </div>
+    </div>`;
+}
+
+/* LOAD TOP */
+async function loadTopMods(){
+    const res = await fetch("https://api.danzy.web.id/api/search/mcpdl?q=mod");
+    const data = await res.json();
+
+    let mods = data.result.sort((a,b)=>b.rating-a.rating).slice(0,6);
+
+    const container = document.getElementById("topMods");
+    container.innerHTML="";
+
+    mods.forEach((m,i)=>{
+        setTimeout(()=>container.innerHTML+=card(m,i),i*100);
+    });
+}
+
+/* SEARCH */
+async function searchMod(){
+    const q = document.getElementById("search").value || currentFilter;
+
+    const container = document.getElementById("result");
+    const topSection = document.getElementById("topSection");
+
+    if(q.trim()===""){
+        topSection.style.display="block";
+        container.innerHTML="";
+        return;
+    }
+
+    topSection.style.display="none";
+    container.innerHTML="Loading...";
+
+    const res = await fetch(`https://api.danzy.web.id/api/search/mcpdl?q=${q}`);
+    const data = await res.json();
+
+    let mods = data.result;
+
+    // FILTER LOGIC
+    if(currentFilter !== "all"){
+        mods = mods.filter(m => m.title.toLowerCase().includes(currentFilter));
+    }
+
+    container.innerHTML="";
+
+    mods.forEach((m,i)=>{
+        setTimeout(()=>container.innerHTML+=card(m,i),i*80);
+    });
+}
+
+/* ENTER */
+document.getElementById("search").addEventListener("keypress",e=>{
+    if(e.key==="Enter") searchMod();
+});
+
+loadTopMods();
+</script>
+
+</body>
+</html>
